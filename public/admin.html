@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>管理後台</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #1A252F; color: #ECF0F1; padding: 2rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: #2C3E50; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid #3A4A5A; }
+    th { background: #34495E; }
+    button { background: #3498DB; border: none; color: white; padding: 0.4rem 0.8rem; border-radius: 4px; cursor: pointer; margin-right: 4px; }
+    button:hover { background: #2980B9; }
+    .status { font-weight: bold; }
+    .status.published { color: #2ECC71; }
+    .status.pending { color: #F1C40F; }
+    .post-id { font-size: 0.8rem; color: #95A5A6; }
+  </style>
+</head>
+<body>
+  <h1>📋 匿名投稿管理</h1>
+  <button onclick="fetchPosts()">重新整理</button>
+  <button onclick="checkConnection()">檢查 API 連線</button>
+  <div id="connectionStatus" style="margin:1rem 0;"></div>
+  <table>
+    <thead>
+      <tr>
+        <th>編號</th>
+        <th>類型</th>
+        <th>內容摘要</th>
+        <th>圖片預覽</th>
+        <th>IG 狀態</th>
+        <th>Threads 狀態</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody id="postsBody"></tbody>
+  </table>
+  <script>
+    const API = '/api';
+
+    async function fetchPosts() {
+      const res = await fetch(`${API}/posts`, { credentials: 'include' });
+      if (res.status === 401) return alert('請先登入');
+      const posts = await res.json();
+      const tbody = document.getElementById('postsBody');
+      tbody.innerHTML = posts.map(p => `
+        <tr>
+          <td>No.${p.id}</td>
+          <td>${p.type === 'text' ? '文字' : '圖片'}</td>
+          <td>${(p.text_content || '').substring(0, 30)}...</td>
+          <td><img src="${p.image_generated || p.image_user}" width="60" style="border-radius:4px;"></td>
+          <td>
+            <span class="status ${p.status_ig}">${p.status_ig}</span>
+            ${p.ig_post_id ? `<br><span class="post-id">ID: ${p.ig_post_id}</span>` : ''}
+          </td>
+          <td>
+            <span class="status ${p.status_threads}">${p.status_threads}</span>
+            ${p.threads_post_id ? `<br><span class="post-id">ID: ${p.threads_post_id}</span>` : ''}
+          </td>
+          <td>
+            ${p.status_ig !== 'published' ? `<button onclick="publishIG('${p.id}')">發布 IG</button>` : ''}
+            ${p.status_threads !== 'published' ? `<button onclick="publishThreads('${p.id}')">發布 Threads</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function publishIG(id) {
+      if (!confirm(`確定發布 No.${id} 至 Instagram？`)) return;
+      try {
+        const res = await fetch(`${API}/posts/${id}/publish-ig`, { method: 'POST', credentials: 'include' });
+        const data = await res.json();
+        if (data.success) {
+          alert('發布成功！');
+          fetchPosts();
+        } else {
+          alert('失敗: ' + data.error);
+        }
+      } catch (e) { alert('錯誤'); }
+    }
+
+    async function publishThreads(id) {
+      if (!confirm(`確定發布 No.${id} 至 Threads？`)) return;
+      try {
+        const res = await fetch(`${API}/posts/${id}/publish-threads`, { method: 'POST', credentials: 'include' });
+        const data = await res.json();
+        if (data.success) {
+          alert('發布成功！');
+          fetchPosts();
+        } else {
+          alert('失敗: ' + data.error);
+        }
+      } catch (e) { alert('錯誤'); }
+    }
+
+    async function checkConnection() {
+      const res = await fetch(`${API}/check-connection`, { credentials: 'include' });
+      const data = await res.json();
+      document.getElementById('connectionStatus').innerText = JSON.stringify(data, null, 2);
+    }
+
+    fetchPosts();
+  </script>
+</body>
+</html>

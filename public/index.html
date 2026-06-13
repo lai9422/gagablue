@@ -1,0 +1,236 @@
+<!-- public/index.html -->
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>匿名投稿</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Microsoft JhengHei', system-ui, sans-serif;
+      background: linear-gradient(135deg, #1A252F 0%, #2C3E50 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 2.5rem;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 480px;
+      color: #ECF0F1;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 1.8rem;
+      font-weight: 600;
+      font-size: 2rem;
+      color: #fff;
+    }
+    .mode-tabs {
+      display: flex;
+      background: rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 1.5rem;
+    }
+    .mode-tab {
+      flex: 1;
+      text-align: center;
+      padding: 0.7rem 0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .mode-tab.active {
+      background: #3498DB;
+      color: white;
+      box-shadow: 0 4px 12px rgba(52,152,219,0.4);
+    }
+    textarea {
+      width: 100%;
+      height: 160px;
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.07);
+      color: white;
+      font-size: 1rem;
+      resize: vertical;
+      margin-bottom: 1rem;
+    }
+    textarea::placeholder {
+      color: rgba(255,255,255,0.4);
+    }
+    .file-upload-area {
+      border: 2px dashed rgba(255,255,255,0.3);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .file-upload-area:hover {
+      border-color: #3498DB;
+      background: rgba(52,152,219,0.05);
+    }
+    .file-upload-area input[type="file"] {
+      display: none;
+    }
+    #imagePreview {
+      max-width: 100%;
+      border-radius: 12px;
+      margin-top: 1rem;
+      display: none;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, #3498DB, #2980B9);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .submit-btn:hover {
+      background: linear-gradient(135deg, #2980B9, #1c6ea4);
+      transform: translateY(-1px);
+    }
+    #message {
+      margin-top: 1rem;
+      text-align: center;
+      font-weight: 500;
+      color: #2ECC71;
+    }
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>✉️ 匿名樹洞</h1>
+
+    <!-- 模式切換 -->
+    <div class="mode-tabs">
+      <div class="mode-tab active" data-mode="text">📝 純文字投稿</div>
+      <div class="mode-tab" data-mode="image">🖼️ 上傳圖片</div>
+    </div>
+
+    <!-- 純文字與圖片共用的文字框（圖片模式時為選填附註） -->
+    <textarea id="textContent" placeholder="寫下你想說的話..."></textarea>
+
+    <!-- 圖片上傳區（僅圖片模式顯示） -->
+    <div id="imageUploadArea" class="file-upload-area hidden">
+      <span id="uploadPlaceholder">📁 點擊或拖曳上傳圖片<br><small>支援 JPG、PNG</small></span>
+      <input type="file" id="imageInput" accept="image/*">
+      <img id="imagePreview" alt="圖片預覽">
+    </div>
+
+    <button class="submit-btn" onclick="submitPost()">🚀 匿名送出</button>
+    <div id="message"></div>
+  </div>
+
+  <script>
+    const modeTabs = document.querySelectorAll('.mode-tab');
+    const textArea = document.getElementById('textContent');
+    const imageUploadArea = document.getElementById('imageUploadArea');
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+    const messageDiv = document.getElementById('message');
+    let currentMode = 'text';
+
+    // 模式切換
+    modeTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        modeTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentMode = tab.dataset.mode;
+        if (currentMode === 'text') {
+          imageUploadArea.classList.add('hidden');
+          textArea.placeholder = '寫下你想說的話...';
+          textArea.style.display = 'block';
+          // 清除上傳圖片
+          imageInput.value = '';
+          imagePreview.style.display = 'none';
+          uploadPlaceholder.style.display = 'block';
+        } else {
+          imageUploadArea.classList.remove('hidden');
+          textArea.placeholder = '附註文字（選填）';
+          textArea.style.display = 'block';
+        }
+      });
+    });
+
+    // 點擊上傳區觸發 input
+    uploadPlaceholder.addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          imagePreview.src = ev.target.result;
+          imagePreview.style.display = 'block';
+          uploadPlaceholder.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // 提交投稿
+    async function submitPost() {
+      const formData = new FormData();
+      const text = textArea.value.trim();
+
+      if (currentMode === 'text') {
+        if (!text) return showMessage('請輸入文字內容', false);
+        formData.append('text', text);
+      } else {
+        const file = imageInput.files[0];
+        if (!file) return showMessage('請選擇一張圖片', false);
+        formData.append('image', file);
+        // 圖片模式的附註文字（可為空）
+        formData.append('text', text);
+      }
+
+      try {
+        const res = await fetch('/api/posts', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          showMessage(`✅ 投稿成功！你的文章編號是 No.${data.id}`, true);
+          // 清空表單
+          textArea.value = '';
+          imageInput.value = '';
+          imagePreview.style.display = 'none';
+          uploadPlaceholder.style.display = 'block';
+        } else {
+          showMessage(`❌ 錯誤：${data.error || '未知錯誤'}`, false);
+        }
+      } catch (err) {
+        showMessage('❌ 網路連線異常', false);
+      }
+    }
+
+    function showMessage(msg, success) {
+      messageDiv.textContent = msg;
+      messageDiv.style.color = success ? '#2ECC71' : '#E74C3C';
+      setTimeout(() => { messageDiv.textContent = ''; }, 4000);
+    }
+  </script>
+</body>
+</html>
